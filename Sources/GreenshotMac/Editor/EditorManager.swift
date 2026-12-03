@@ -241,10 +241,11 @@ final class EditorManager {
         controllers.first { $0.editorDocument.id == id }?.editorDocument
     }
 
-    /// The open editors, sorted by title like upstream's `ImageEditorForm.Editors`.
+    /// The open editors, sorted by title like upstream's `ImageEditorForm.Editors` (case-sensitive, see
+    /// `DestinationOrder.editorsSorted`).
     var openEditors: [OpenEditor] {
-        controllers.map { OpenEditor(id: $0.editorDocument.id, title: $0.editorDocument.title) }
-            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        let editors = controllers.map { OpenEditor(id: $0.editorDocument.id, title: $0.editorDocument.title) }
+        return DestinationOrder.editorsSorted(editors) { $0.title }
     }
 
     /// Adds a capture to an open editor as an image element 10 points from the top left (upstream

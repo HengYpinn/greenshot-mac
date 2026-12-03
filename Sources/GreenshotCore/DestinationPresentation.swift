@@ -113,11 +113,18 @@ extension CaptureDestination {
     }
 }
 
-/// The order of the picker (upstream `DestinationComparer`): by priority, then by name, compared character by character.
+/// The order of the picker (upstream `DestinationComparer`): by priority, then by name, compared character by character
+/// (.NET's `StringComparison.Ordinal`: UTF-16 code units, so capitals come before small letters).
 public enum DestinationOrder {
     public static func precedes(_ a: (priority: Int, title: String), _ b: (priority: Int, title: String)) -> Bool {
         if a.priority != b.priority { return a.priority < b.priority }
-        return a.title.unicodeScalars.lexicographicallyPrecedes(b.title.unicodeScalars)
+        return a.title.utf16.lexicographicallyPrecedes(b.title.utf16)
+    }
+
+    /// The open editors (upstream `ImageEditorForm.Editors`): by capture title, compared like the picker's names.
+    /// Editors with the same title keep their order.
+    public static func editorsSorted<T>(_ editors: [T], by title: (T) -> String) -> [T] {
+        sorted(editors) { (priority: 0, title: title($0)) }
     }
 
     public static func sorted<T>(_ items: [T], by key: (T) -> (priority: Int, title: String)) -> [T] {

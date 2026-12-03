@@ -21,6 +21,31 @@ struct DestinationPresentationTests {
         #expect(DestinationOrder.sorted(entries) { ($0.priority, $0.title) }.map(\.tag) == [3, 1, 2])
     }
 
+    @Test func openEditorsAreInUpstreamTitleOrder() {
+        // Upstream ImageEditorForm.Editors: the capture titles compared with StringComparison.Ordinal, so every capital
+        // comes before every small letter and "10" before "2" (not the Finder's order).
+        let titles = ["tradenation (Channel)", "Website L2 Pages", "Trace Details - b", "Traces", "file 2",
+                      "Trace Details - a", "file 10"]
+        let sorted = DestinationOrder.editorsSorted(titles) { $0 }
+        #expect(sorted == ["Trace Details - a", "Trace Details - b", "Traces", "Website L2 Pages", "file 10", "file 2",
+                           "tradenation (Channel)"])
+    }
+
+    @Test func openEditorsWithTheSameTitleKeepTheirOrder() {
+        let editors = [(title: "Same", tag: 1), (title: "Other", tag: 2), (title: "Same", tag: 3)]
+        #expect(DestinationOrder.editorsSorted(editors) { $0.title }.map(\.tag) == [2, 1, 3])
+    }
+
+    @Test func titlesCompareByUTF16CodeUnitsLikeDotNet() {
+        // .NET's ordinal compare works on UTF-16 code units: an emoji (surrogate pair, 0xD83D...) comes before a
+        // fullwidth character (0xFF5E), although its Unicode scalar (0x1F600) is larger.
+        let fullwidthTilde = String(UnicodeScalar(0xFF5E)!), grinningFace = String(UnicodeScalar(0x1F600)!)
+        let sorted = DestinationOrder.editorsSorted([fullwidthTilde, grinningFace]) { $0 }
+        #expect(sorted == [grinningFace, fullwidthTilde])
+        let precedes = DestinationOrder.precedes((priority: 1, title: grinningFace), (priority: 1, title: fullwidthTilde))
+        #expect(precedes)
+    }
+
     @Test func everyDestinationHasATitleSymbolAndUpstreamPriority() {
         for destination in CaptureDestination.allCases {
             #expect(!destination.pickerTitle.isEmpty)
